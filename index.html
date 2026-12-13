@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Big Five 性格診断 | 5因子モデル（OCEAN）パーソナリティ分析</title>
-  <meta name="description" content="心理学で最も信頼性の高いビッグファイブ（Big Five / OCEAN）理論に基づく性格診断サイト。開放性・誠実性・外向性・協調性・神経症傾向の5特性を精密に可視化します。" />
+  <title>Big Five 性格診断 | 5因子モデル（OCEAN）＆ 16タイプ参考分析</title>
+  <meta name="description" content="心理学で最も信頼性の高いビッグファイブ（Big Five / OCEAN）理論に基づく性格診断サイト。5特性の精密分析に加え、MBTI風の16タイプ参考換算・あるある・恋愛や仕事の傾向・相性ヒントも表示します。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -28,6 +28,9 @@
         </button>
 
         <nav class="header-actions" aria-label="メインナビゲーション">
+          <button type="button" id="openMbtiDirectoryBtn" class="btn btn-ghost btn-sm">
+            16タイプ図鑑
+          </button>
           <button type="button" id="openHistoryBtn" class="btn btn-ghost btn-sm">
             <span>診断履歴</span>
             <span id="historyCountBadge" class="badge-count" hidden>0</span>
@@ -95,6 +98,38 @@
             <p>すべての特性は高い・低いそれぞれに固有の強みと適した環境があります。</p>
           </div>
           <div id="introTraitsGrid" class="intro-traits-grid"></div>
+        </section>
+
+        <section class="mbti-bridge-section" aria-labelledby="mbtiBridgeTitle">
+          <div class="mbti-bridge-card">
+            <div class="mbti-bridge-head">
+              <div>
+                <span class="eyebrow">FOR 16-TYPE / MBTI FANS</span>
+                <h2 id="mbtiBridgeTitle">16タイプ診断（MBTI）が好きな方へ：Big Five でさらに深くわかること</h2>
+                <p>
+                  「診断するたびにタイプが変わる」「EとIのどちらとも言えない」と感じたことはありませんか？
+                  Big Five は性格を白黒の2択ではなく <strong>0〜100のグラデーション</strong> で捉えるため、あなたがどの軸の境界付近にいるかまで正確に把握できます。
+                </p>
+              </div>
+              <button type="button" id="introOpenMbtiBtn" class="btn btn-secondary btn-sm no-print">
+                全16タイプの傾向図鑑を見る
+              </button>
+            </div>
+            <div class="mbti-bridge-grid">
+              <div class="mbti-bridge-item">
+                <h3>16タイプ風コード（参考）も同時表示</h3>
+                <p>診断結果では、Big Five の5スコアから相関傾向の近い <strong>XXXX-A / -T 形式の参考タイプ</strong> もあわせて表示します。</p>
+              </div>
+              <div class="mbti-bridge-item">
+                <h3>ブレやすい「境界軸」が見える</h3>
+                <p>45〜55点付近の接戦軸を自動判定。「状況によって内向にも外向にもなれるハイブリッド型」などの理由がはっきりします。</p>
+              </div>
+              <div class="mbti-bridge-item">
+                <h3>あるある・恋愛・相性・適職まで</h3>
+                <p>タイプ別の日常あるある、恋愛や人間関係のクセ、補い合いやすい相性タイプ、向いている役割をわかりやすく解説します。</p>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section class="info-strip">
@@ -189,6 +224,7 @@
               <span id="resultDatePill" class="pill pill-slate">2026/12/13</span>
             </div>
             <div class="results-actions no-print">
+              <button type="button" id="copyShareBtn" class="btn btn-secondary btn-sm">SNS用短文コピー</button>
               <button type="button" id="copyResultBtn" class="btn btn-secondary btn-sm">結果をコピー</button>
               <button type="button" id="exportJsonBtn" class="btn btn-secondary btn-sm">JSON保存</button>
               <button type="button" id="printResultBtn" class="btn btn-secondary btn-sm">印刷 / PDF</button>
@@ -247,6 +283,73 @@
           </article>
         </div>
 
+        <!-- 16-Type (MBTI-style) Reference Section -->
+        <section id="mbtiResultSection" class="mbti-result-section" aria-labelledby="mbtiResultHeading">
+          <div class="section-heading section-heading-row">
+            <div>
+              <h2 id="mbtiResultHeading">16タイプ（MBTI風）参考プロファイル</h2>
+              <p>Big Five の5スコアから、よく知られる16タイプ表現に換算した参考情報です。</p>
+            </div>
+            <button type="button" id="openMbtiFromResultBtn" class="btn btn-secondary btn-sm no-print">
+              全16タイプ図鑑を見る
+            </button>
+          </div>
+
+          <div class="card mbti-card">
+            <div class="mbti-hero">
+              <div class="mbti-code-box">
+                <span id="mbtiGroupPill" class="pill">-</span>
+                <div id="mbtiCodeBadge" class="mbti-code">----</div>
+              </div>
+              <div class="mbti-hero-text">
+                <h3 id="mbtiTypeTitle" class="mbti-type-title">-</h3>
+                <p id="mbtiCatchphrase" class="mbti-catchphrase">-</p>
+                <p id="mbtiBorderlineNote" class="mbti-borderline-note" hidden></p>
+              </div>
+            </div>
+
+            <div class="mbti-content-grid">
+              <div class="mbti-axes-panel">
+                <h4>5つの二軸バランス</h4>
+                <div id="mbtiAxesGrid" class="mbti-axes-grid"></div>
+              </div>
+
+              <div class="mbti-details-panel">
+                <div class="mbti-subblock">
+                  <h4>日常あるある 3選</h4>
+                  <ul id="mbtiAruaruList" class="mbti-list"></ul>
+                </div>
+
+                <div class="mbti-two-col">
+                  <div class="mbti-subblock">
+                    <h4>恋愛・人間関係の傾向</h4>
+                    <p id="mbtiRelationshipText">-</p>
+                  </div>
+                  <div class="mbti-subblock">
+                    <h4>向いている役割・環境</h4>
+                    <p id="mbtiCareerText">-</p>
+                  </div>
+                </div>
+
+                <div class="mbti-two-col">
+                  <div class="mbti-subblock">
+                    <h4>相性・補い合いやすいタイプ傾向</h4>
+                    <div id="mbtiMatchList" class="mbti-match-list"></div>
+                  </div>
+                  <div class="mbti-subblock">
+                    <h4>つまずきやすい点とヒント</h4>
+                    <p id="mbtiPitfallText">-</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p class="mbti-disclaimer">
+              ※ この16タイプ表示は、心理学研究で報告されているビッグファイブとの相関傾向（外向性→E/I、開放性→N/S、協調性→F/T、誠実性→J/P、神経症傾向→A/T）をもとに算出した参考プロファイルであり、公式のMBTI®検査（Myers-Briggs Type Indicator）ではありません。
+            </p>
+          </div>
+        </section>
+
         <!-- Cross-trait Insights -->
         <section class="insights-section" aria-labelledby="insightsHeading">
           <div class="section-heading">
@@ -275,6 +378,27 @@
       </section>
     </main>
 
+    <!-- ==================== 16-TYPE DIRECTORY MODAL ==================== -->
+    <div id="mbtiDirectoryModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true" aria-labelledby="mbtiDirectoryTitle">
+      <div class="modal-panel modal-panel-wide">
+        <div class="modal-header">
+          <div>
+            <h2 id="mbtiDirectoryTitle">16タイプ（MBTI風）傾向図鑑</h2>
+            <p class="card-subtitle">気になるタイプを選ぶと、あるある・恋愛傾向・相性・Big Five上の目安を確認できます</p>
+          </div>
+          <button type="button" id="closeMbtiDirectoryBtn" class="btn btn-ghost btn-sm" aria-label="閉じる">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="mbtiDirectoryGrid" class="mbti-directory-grid" role="tablist" aria-label="16タイプ一覧"></div>
+          <div id="mbtiDirectoryDetail" class="mbti-directory-detail"></div>
+        </div>
+        <div class="modal-footer">
+          <span class="card-subtitle">※ 各タイプは Big Five の傾向と対応づけた参考解説です</span>
+          <button type="button" id="closeMbtiDirectoryFooterBtn" class="btn btn-secondary btn-sm">閉じる</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== HISTORY MODAL ==================== -->
     <div id="historyModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
       <div class="modal-panel">
@@ -297,6 +421,7 @@
   </div>
 
   <script src="js/questions.js"></script>
+  <script src="js/mbti.js"></script>
   <script src="js/scoring.js"></script>
   <script src="js/app.js"></script>
 </body>

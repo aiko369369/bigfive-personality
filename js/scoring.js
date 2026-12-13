@@ -3,16 +3,21 @@
     typeof module === 'object' && module.exports
       ? require('./questions.js')
       : root.BigFiveData;
-  const api = factory(dataModule);
+  const mbtiModule =
+    typeof module === 'object' && module.exports
+      ? require('./mbti.js')
+      : root.BigFiveMbti;
+  const api = factory(dataModule, mbtiModule);
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
   } else {
     root.BigFiveScoring = api;
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (data) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (data, mbti) {
   'use strict';
 
   const { TRAITS, TRAIT_ORDER, QUESTIONS } = data;
+  const { buildMbtiReference } = mbti;
 
   /**
    * モードに応じた設問配列を返す
@@ -207,12 +212,15 @@
       }
     ];
 
+    const mbtiReference = buildMbtiReference(scores);
+
     return {
       archetypeTitle,
       archetypeSubtitle,
       summary,
       topDimensions: positiveDimensions.slice(0, 2),
-      insights
+      insights,
+      mbtiReference
     };
   }
 
@@ -221,9 +229,12 @@
    */
   function formatResultText(result) {
     const modeLabel = result.mode === 'quick' ? 'クイック診断（20問）' : '本格診断（50問）';
+    const mbtiRef =
+      (result.profile && result.profile.mbtiReference) || buildMbtiReference(result.scores);
     const lines = [
       `【Big Five 性格診断結果】(${modeLabel})`,
       `タイプ: ${result.profile.archetypeTitle}（${result.profile.archetypeSubtitle}）`,
+      `16タイプ風参考コード: ${mbtiRef.fullCode}（${mbtiRef.typeInfo.title}）`,
       '',
       '■ 5特性スコア（0〜100）'
     ];
@@ -237,11 +248,28 @@
     return lines.join('\n');
   }
 
+  /**
+   * SNS・友人シェア用の短文テキストを生成する
+   */
+  function formatShareSnippet(result) {
+    const mbtiRef =
+      (result.profile && result.profile.mbtiReference) || buildMbtiReference(result.scores);
+    const s = result.scores;
+    return [
+      `Big Five性格診断の結果は「${result.profile.archetypeTitle}」でした！`,
+      `16タイプ換算(参考): ${mbtiRef.fullCode}「${mbtiRef.typeInfo.title}」`,
+      `開放性:${s.O.score} / 誠実性:${s.C.score} / 外向性:${s.E.score} / 協調性:${s.A.score} / 繊細さ:${s.N.score}`,
+      '#BigFive #性格診断 #16タイプ'
+    ].join('\n');
+  }
+
   return {
     getQuestionsForMode,
     getScoreBand,
     scoreAssessment,
     buildPersonalityProfile,
-    formatResultText
+    buildMbtiReference,
+    formatResultText,
+    formatShareSnippet
   };
 });

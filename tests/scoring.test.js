@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const data = require('../js/questions.js');
+const mbti = require('../js/mbti.js');
 const scoring = require('../js/scoring.js');
 
 test('dataset has 50 balanced questions (10 per trait: 5 forward, 5 reverse)', () => {
@@ -97,4 +98,62 @@ test('formatResultText produces readable Japanese summary', () => {
   data.TRAIT_ORDER.forEach((trait) => {
     assert.match(text, new RegExp(data.TRAITS[trait].name));
   });
+});
+
+test('all 16 MBTI reference types are complete and reference valid match codes', () => {
+  assert.equal(mbti.MBTI_ORDER.length, 16);
+  mbti.MBTI_ORDER.forEach((code) => {
+    const t = mbti.MBTI_TYPES[code];
+    assert.ok(t, `${code} must exist`);
+    assert.ok(mbti.GROUP_META[t.group], `${code} group must be valid`);
+    assert.equal(t.aruaru.length, 3);
+    assert.ok(t.relationships && t.career && t.pitfall);
+    t.goodMatch.forEach((m) => {
+      assert.ok(mbti.MBTI_TYPES[m.code], `${code} goodMatch ${m.code} must be valid`);
+    });
+  });
+});
+
+test('buildMbtiReference maps Big Five scores to expected 16-type codes and borderline flags', () => {
+  const enfpA = mbti.buildMbtiReference({
+    E: { score: 80 },
+    O: { score: 75 },
+    A: { score: 70 },
+    C: { score: 30 },
+    N: { score: 25 }
+  });
+  assert.equal(enfpA.fullCode, 'ENFP-A');
+  assert.equal(enfpA.borderlineCount, 0);
+
+  const intjT = mbti.buildMbtiReference({
+    E: { score: 20 },
+    O: { score: 85 },
+    A: { score: 25 },
+    C: { score: 80 },
+    N: { score: 70 }
+  });
+  assert.equal(intjT.fullCode, 'INTJ-T');
+  assert.equal(intjT.borderlineCount, 0);
+
+  const neutral = mbti.buildMbtiReference({
+    E: { score: 50 },
+    O: { score: 50 },
+    A: { score: 50 },
+    C: { score: 50 },
+    N: { score: 50 }
+  });
+  assert.equal(neutral.borderlineCount, 5);
+});
+
+test('formatShareSnippet includes MBTI reference code and all five trait scores', () => {
+  const answers = {};
+  scoring.getQuestionsForMode('quick').forEach((q) => {
+    answers[q.id] = q.trait === 'E' || q.trait === 'O' ? (q.reverse ? 1 : 5) : 3;
+  });
+  const result = scoring.scoreAssessment(answers, 'quick');
+  const snippet = scoring.formatShareSnippet(result);
+
+  assert.match(snippet, /16タイプ換算/);
+  assert.match(snippet, /ENFJ/);
+  assert.match(snippet, /開放性:100/);
 });

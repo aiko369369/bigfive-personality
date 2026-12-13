@@ -2,7 +2,14 @@
   'use strict';
 
   const { TRAITS, TRAIT_ORDER, LIKERT_OPTIONS } = window.BigFiveData;
-  const { getQuestionsForMode, scoreAssessment, formatResultText } = window.BigFiveScoring;
+  const { GROUP_META, MBTI_TYPES, MBTI_ORDER } = window.BigFiveMbti;
+  const {
+    getQuestionsForMode,
+    scoreAssessment,
+    buildMbtiReference,
+    formatResultText,
+    formatShareSnippet
+  } = window.BigFiveScoring;
 
   const STORAGE_KEYS = {
     DRAFT: 'bigfive_draft_v1',
@@ -27,6 +34,7 @@
 
   function cacheDom() {
     dom.brandHomeBtn = document.getElementById('brandHomeBtn');
+    dom.openMbtiDirectoryBtn = document.getElementById('openMbtiDirectoryBtn');
     dom.openHistoryBtn = document.getElementById('openHistoryBtn');
     dom.historyCountBadge = document.getElementById('historyCountBadge');
 
@@ -41,6 +49,7 @@
     dom.resumeBtn = document.getElementById('resumeBtn');
     dom.discardDraftBtn = document.getElementById('discardDraftBtn');
     dom.introTraitsGrid = document.getElementById('introTraitsGrid');
+    dom.introOpenMbtiBtn = document.getElementById('introOpenMbtiBtn');
     dom.startBtns = document.querySelectorAll('.start-btn');
 
     // Assessment
@@ -65,6 +74,7 @@
     // Results
     dom.resultModePill = document.getElementById('resultModePill');
     dom.resultDatePill = document.getElementById('resultDatePill');
+    dom.copyShareBtn = document.getElementById('copyShareBtn');
     dom.copyResultBtn = document.getElementById('copyResultBtn');
     dom.exportJsonBtn = document.getElementById('exportJsonBtn');
     dom.printResultBtn = document.getElementById('printResultBtn');
@@ -77,10 +87,27 @@
     dom.compareLegendItem = document.getElementById('compareLegendItem');
     dom.compareLegendLabel = document.getElementById('compareLegendLabel');
     dom.scoreBarsList = document.getElementById('scoreBarsList');
+    dom.mbtiGroupPill = document.getElementById('mbtiGroupPill');
+    dom.mbtiCodeBadge = document.getElementById('mbtiCodeBadge');
+    dom.mbtiTypeTitle = document.getElementById('mbtiTypeTitle');
+    dom.mbtiCatchphrase = document.getElementById('mbtiCatchphrase');
+    dom.mbtiBorderlineNote = document.getElementById('mbtiBorderlineNote');
+    dom.mbtiAxesGrid = document.getElementById('mbtiAxesGrid');
+    dom.mbtiAruaruList = document.getElementById('mbtiAruaruList');
+    dom.mbtiRelationshipText = document.getElementById('mbtiRelationshipText');
+    dom.mbtiCareerText = document.getElementById('mbtiCareerText');
+    dom.mbtiMatchList = document.getElementById('mbtiMatchList');
+    dom.mbtiPitfallText = document.getElementById('mbtiPitfallText');
+    dom.openMbtiFromResultBtn = document.getElementById('openMbtiFromResultBtn');
     dom.insightsGrid = document.getElementById('insightsGrid');
     dom.traitDetailCards = document.getElementById('traitDetailCards');
 
-    // Modal & Toast
+    // Modals & Toast
+    dom.mbtiDirectoryModal = document.getElementById('mbtiDirectoryModal');
+    dom.mbtiDirectoryGrid = document.getElementById('mbtiDirectoryGrid');
+    dom.mbtiDirectoryDetail = document.getElementById('mbtiDirectoryDetail');
+    dom.closeMbtiDirectoryBtn = document.getElementById('closeMbtiDirectoryBtn');
+    dom.closeMbtiDirectoryFooterBtn = document.getElementById('closeMbtiDirectoryFooterBtn');
     dom.historyModal = document.getElementById('historyModal');
     dom.historyList = document.getElementById('historyList');
     dom.closeHistoryBtn = document.getElementById('closeHistoryBtn');
@@ -407,8 +434,231 @@
     populateCompareDropdown();
     renderRadarChart();
     renderScoreBars();
+    renderMbtiReferenceSection();
     renderInsights();
     renderTraitDetailCards();
+  }
+
+  function createMatchItemNode(match, onSelectCode) {
+    const row = document.createElement('div');
+    row.className = 'mbti-match-item';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mbti-match-btn';
+    btn.textContent = match.code;
+    btn.setAttribute('aria-label', `${match.code} の詳細を図鑑で見る`);
+    btn.addEventListener('click', () => onSelectCode(match.code));
+
+    const span = document.createElement('span');
+    span.textContent = match.reason;
+
+    row.append(btn, span);
+    return row;
+  }
+
+  function renderMbtiReferenceSection() {
+    const res = state.currentResult;
+    const mbtiRef =
+      (res.profile && res.profile.mbtiReference) || buildMbtiReference(res.scores);
+    const { typeInfo, groupMeta, fullCode, axes, borderlineLabels } = mbtiRef;
+
+    dom.mbtiGroupPill.textContent = groupMeta.name;
+    dom.mbtiGroupPill.style.backgroundColor = groupMeta.soft;
+    dom.mbtiGroupPill.style.color = groupMeta.color;
+
+    dom.mbtiCodeBadge.textContent = fullCode;
+    dom.mbtiCodeBadge.style.color = groupMeta.color;
+
+    dom.mbtiTypeTitle.textContent = `${typeInfo.title}（${mbtiRef.baseCode} 傾向）`;
+    dom.mbtiCatchphrase.textContent = typeInfo.catchphrase;
+
+    if (borderlineLabels.length > 0) {
+      dom.mbtiBorderlineNote.textContent = `境界ハイブリッド傾向: ${borderlineLabels.join(' / ')} 軸が45〜55点付近のため、場面や気分によって両側の特徴を使い分けやすいタイプです（過去の16タイプ診断がブレやすかった理由もここにあります）。`;
+      dom.mbtiBorderlineNote.hidden = false;
+    } else {
+      dom.mbtiBorderlineNote.hidden = true;
+    }
+
+    // 5-axis bars
+    dom.mbtiAxesGrid.innerHTML = '';
+    axes.forEach((ax) => {
+      const card = document.createElement('div');
+      card.className = 'mbti-axis-item';
+
+      const head = document.createElement('div');
+      head.className = 'mbti-axis-head';
+      const title = document.createElement('strong');
+      title.textContent = ax.title;
+      head.appendChild(title);
+
+      if (ax.isBorderline) {
+        const tag = document.createElement('span');
+        tag.className = 'mbti-borderline-tag';
+        tag.textContent = '境界バランス';
+        head.appendChild(tag);
+      }
+
+      const labels = document.createElement('div');
+      labels.className = 'mbti-axis-labels';
+
+      const leftSpan = document.createElement('span');
+      leftSpan.textContent = `${ax.left.label} ${ax.left.score}%`;
+      if (ax.winner === ax.left.code) leftSpan.classList.add('is-winner');
+
+      const rightSpan = document.createElement('span');
+      rightSpan.textContent = `${ax.right.score}% ${ax.right.label}`;
+      if (ax.winner === ax.right.code) rightSpan.classList.add('is-winner');
+
+      labels.append(leftSpan, rightSpan);
+
+      const track = document.createElement('div');
+      track.className = 'mbti-axis-track';
+      const fill = document.createElement('div');
+      fill.className = 'mbti-axis-left-fill';
+      fill.style.width = `${ax.left.score}%`;
+      track.appendChild(fill);
+
+      const basis = document.createElement('div');
+      basis.className = 'mbti-axis-basis';
+      basis.textContent = ax.basis;
+
+      card.append(head, labels, track, basis);
+      dom.mbtiAxesGrid.appendChild(card);
+    });
+
+    // Aruaru & Details
+    dom.mbtiAruaruList.innerHTML = '';
+    typeInfo.aruaru.forEach((text) => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      dom.mbtiAruaruList.appendChild(li);
+    });
+
+    dom.mbtiRelationshipText.textContent = typeInfo.relationships;
+    dom.mbtiCareerText.textContent = typeInfo.career;
+    dom.mbtiPitfallText.textContent = typeInfo.pitfall;
+
+    dom.mbtiMatchList.innerHTML = '';
+    typeInfo.goodMatch.forEach((m) => {
+      dom.mbtiMatchList.appendChild(createMatchItemNode(m, openMbtiDirectoryModal));
+    });
+  }
+
+  /* ---------- 16-Type Directory Modal ---------- */
+  function openMbtiDirectoryModal(initialCode) {
+    const fallbackCode =
+      state.currentResult &&
+      ((state.currentResult.profile && state.currentResult.profile.mbtiReference) ||
+        buildMbtiReference(state.currentResult.scores)).baseCode;
+    const targetCode = MBTI_TYPES[initialCode] ? initialCode : fallbackCode || 'ENFP';
+    renderMbtiDirectoryModal(targetCode);
+    dom.mbtiDirectoryModal.hidden = false;
+  }
+
+  function closeMbtiDirectoryModal() {
+    dom.mbtiDirectoryModal.hidden = true;
+  }
+
+  function renderMbtiDirectoryModal(selectedCode) {
+    dom.mbtiDirectoryGrid.innerHTML = '';
+    MBTI_ORDER.forEach((code) => {
+      const t = MBTI_TYPES[code];
+      const gm = GROUP_META[t.group];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mbti-dir-btn' + (code === selectedCode ? ' is-active' : '');
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', code === selectedCode ? 'true' : 'false');
+
+      const codeEl = document.createElement('strong');
+      codeEl.textContent = t.code;
+      codeEl.style.color = gm.color;
+
+      const titleEl = document.createElement('span');
+      titleEl.textContent = t.title;
+
+      btn.append(codeEl, titleEl);
+      btn.addEventListener('click', () => renderMbtiDirectoryModal(code));
+      dom.mbtiDirectoryGrid.appendChild(btn);
+    });
+
+    const info = MBTI_TYPES[selectedCode];
+    const gm = GROUP_META[info.group];
+    const axisDesc = [
+      info.code[0] === 'E' ? '外向性: 高め' : '外向性: 低め',
+      info.code[1] === 'N' ? '開放性: 高め' : '開放性: 低め',
+      info.code[2] === 'F' ? '協調性: 高め' : '協調性: 低め',
+      info.code[3] === 'J' ? '誠実性: 高め' : '誠実性: 低め'
+    ].join(' / ');
+
+    dom.mbtiDirectoryDetail.innerHTML = '';
+
+    const head = document.createElement('div');
+    head.className = 'mbti-dir-detail-head';
+    const h3 = document.createElement('h3');
+    h3.textContent = `${info.code}｜${info.title}`;
+    const pill = document.createElement('span');
+    pill.className = 'pill';
+    pill.textContent = gm.name;
+    pill.style.backgroundColor = gm.soft;
+    pill.style.color = gm.color;
+    head.append(h3, pill);
+
+    const catchP = document.createElement('p');
+    catchP.className = 'mbti-catchphrase';
+    catchP.textContent = info.catchphrase;
+
+    const mapNote = document.createElement('div');
+    mapNote.className = 'mbti-dir-mapping-note';
+    mapNote.textContent = `Big Five 上の傾向目安: ${axisDesc}`;
+
+    const aruaruBox = document.createElement('div');
+    aruaruBox.className = 'mbti-subblock';
+    const aruaruTitle = document.createElement('h4');
+    aruaruTitle.textContent = 'あるある 3選';
+    const ul = document.createElement('ul');
+    ul.className = 'mbti-list';
+    info.aruaru.forEach((txt) => {
+      const li = document.createElement('li');
+      li.textContent = txt;
+      ul.appendChild(li);
+    });
+    aruaruBox.append(aruaruTitle, ul);
+
+    const twoCol = document.createElement('div');
+    twoCol.className = 'mbti-two-col';
+
+    const relBox = document.createElement('div');
+    relBox.className = 'mbti-subblock';
+    const relH = document.createElement('h4');
+    relH.textContent = '恋愛・人間関係の傾向';
+    const relP = document.createElement('p');
+    relP.textContent = info.relationships;
+    relBox.append(relH, relP);
+
+    const carBox = document.createElement('div');
+    carBox.className = 'mbti-subblock';
+    const carH = document.createElement('h4');
+    carH.textContent = '向いている役割・環境';
+    const carP = document.createElement('p');
+    carP.textContent = info.career;
+    carBox.append(carH, carP);
+
+    twoCol.append(relBox, carBox);
+
+    const matchBox = document.createElement('div');
+    matchBox.className = 'mbti-subblock';
+    const matchH = document.createElement('h4');
+    matchH.textContent = '相性・補い合いやすいタイプ';
+    const matchList = document.createElement('div');
+    matchList.className = 'mbti-match-list';
+    info.goodMatch.forEach((m) => {
+      matchList.appendChild(createMatchItemNode(m, renderMbtiDirectoryModal));
+    });
+    matchBox.append(matchH, matchList);
+
+    dom.mbtiDirectoryDetail.append(head, catchP, mapNote, aruaruBox, twoCol, matchBox);
   }
 
   function populateCompareDropdown() {
@@ -828,9 +1078,7 @@
   }
 
   /* ---------- Export / Copy ---------- */
-  async function copyResultToClipboard() {
-    if (!state.currentResult) return;
-    const text = formatResultText(state.currentResult);
+  async function copyTextToClipboard(text, successMessage) {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
@@ -844,7 +1092,7 @@
         document.execCommand('copy');
         document.body.removeChild(ta);
       }
-      showToast('診断結果をクリップボードにコピーしました');
+      showToast(successMessage);
     } catch {
       showToast('コピーに失敗しました');
     }
@@ -938,11 +1186,23 @@
 
     // Keyboard shortcuts during assessment
     document.addEventListener('keydown', (event) => {
-      if (!dom.historyModal.hidden && event.key === 'Escape') {
-        closeHistoryModal();
+      if (event.key === 'Escape') {
+        if (!dom.mbtiDirectoryModal.hidden) {
+          closeMbtiDirectoryModal();
+          return;
+        }
+        if (!dom.historyModal.hidden) {
+          closeHistoryModal();
+          return;
+        }
+      }
+      if (
+        state.view !== 'assessment' ||
+        !dom.historyModal.hidden ||
+        !dom.mbtiDirectoryModal.hidden
+      ) {
         return;
       }
-      if (state.view !== 'assessment' || !dom.historyModal.hidden) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
 
       if (event.key >= '1' && event.key <= '5') {
@@ -971,12 +1231,35 @@
       renderRadarChart();
     });
 
-    dom.copyResultBtn.addEventListener('click', copyResultToClipboard);
+    dom.copyShareBtn.addEventListener('click', () => {
+      if (!state.currentResult) return;
+      copyTextToClipboard(
+        formatShareSnippet(state.currentResult),
+        'SNSシェア用の短文をコピーしました'
+      );
+    });
+    dom.copyResultBtn.addEventListener('click', () => {
+      if (!state.currentResult) return;
+      copyTextToClipboard(
+        formatResultText(state.currentResult),
+        '診断結果をクリップボードにコピーしました'
+      );
+    });
     dom.exportJsonBtn.addEventListener('click', downloadResultJson);
     dom.printResultBtn.addEventListener('click', () => window.print());
     dom.retakeBtn.addEventListener('click', () => {
       renderResumeBanner();
       switchView('intro');
+    });
+
+    // 16-type directory modal
+    dom.openMbtiDirectoryBtn.addEventListener('click', () => openMbtiDirectoryModal());
+    dom.introOpenMbtiBtn.addEventListener('click', () => openMbtiDirectoryModal());
+    dom.openMbtiFromResultBtn.addEventListener('click', () => openMbtiDirectoryModal());
+    dom.closeMbtiDirectoryBtn.addEventListener('click', closeMbtiDirectoryModal);
+    dom.closeMbtiDirectoryFooterBtn.addEventListener('click', closeMbtiDirectoryModal);
+    dom.mbtiDirectoryModal.addEventListener('click', (e) => {
+      if (e.target === dom.mbtiDirectoryModal) closeMbtiDirectoryModal();
     });
 
     // History modal
