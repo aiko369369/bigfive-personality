@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Big Five 性格診断 | 5因子モデル（OCEAN）パーソナリティ分析</title>
+  <meta name="description" content="心理学で最も信頼性の高いビッグファイブ（Big Five / OCEAN）理論に基づく性格診断サイト。開放性・誠実性・外向性・協調性・神経症傾向の5特性を精密に可視化します。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header no-print">
+      <div class="container header-inner">
+        <button type="button" id="brandHomeBtn" class="brand-btn" aria-label="トップページへ戻る">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <polygon points="12,2 21.5,8.9 17.9,20 6.1,20 2.5,8.9" stroke="currentColor" stroke-width="1.8" fill="rgba(99,102,241,0.12)" />
+              <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>Big Five</strong>
+            <span>性格特性診断</span>
+          </span>
+        </button>
+
+        <nav class="header-actions" aria-label="メインナビゲーション">
+          <button type="button" id="openHistoryBtn" class="btn btn-ghost btn-sm">
+            <span>診断履歴</span>
+            <span id="historyCountBadge" class="badge-count" hidden>0</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== 1. INTRO VIEW ==================== -->
+      <section id="introView" class="view container" aria-labelledby="heroTitle">
+        <div id="resumeBanner" class="resume-banner" hidden>
+          <div class="resume-banner-text">
+            <span class="pill pill-accent">中断データあり</span>
+            <p id="resumeBannerDesc">前回の診断の続きから再開できます。</p>
+          </div>
+          <div class="resume-banner-actions">
+            <button type="button" id="resumeBtn" class="btn btn-primary btn-sm">続きから再開</button>
+            <button type="button" id="discardDraftBtn" class="btn btn-ghost btn-sm">破棄</button>
+          </div>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-copy">
+            <span class="eyebrow">SCIENTIFIC PERSONALITY ASSESSMENT · OCEAN MODEL</span>
+            <h1 id="heroTitle" class="hero-title">
+              5つの軸で、あなたの<br class="hide-sm" />思考と行動の傾向を可視化する
+            </h1>
+            <p class="hero-lead">
+              ビッグファイブ（Big Five）は、現代心理学において最も実証的信頼性が高いとされる性格モデルです。
+              良い・悪いの優劣ではなく、あなたの自然なエネルギーの向きや強みの傾向を5つの特性から多角的に読み解きます。
+            </p>
+          </div>
+
+          <div class="mode-grid" role="group" aria-label="診断モード選択">
+            <article class="mode-card mode-card-featured">
+              <div class="mode-card-header">
+                <span class="pill pill-indigo">おすすめ・高精度</span>
+                <span class="mode-time">約 4〜5 分</span>
+              </div>
+              <h2>本格診断（50問）</h2>
+              <p>IPIP-50準拠のバランス設問（各特性 順転5問・逆転5問）で、偏りを抑えた安定したプロフィールを算出します。</p>
+              <button type="button" class="btn btn-primary btn-block start-btn" data-mode="full">
+                50問で診断を始める
+              </button>
+            </article>
+
+            <article class="mode-card">
+              <div class="mode-card-header">
+                <span class="pill pill-slate">手軽にお試し</span>
+                <span class="mode-time">約 1〜2 分</span>
+              </div>
+              <h2>クイック診断（20問）</h2>
+              <p>各特性から厳選した4問ずつで構成された短縮版。まずは全体的な傾向を手早く把握したい方に適しています。</p>
+              <button type="button" class="btn btn-secondary btn-block start-btn" data-mode="quick">
+                20問でクイック診断
+              </button>
+            </article>
+          </div>
+        </div>
+
+        <section class="traits-overview" aria-labelledby="traitsOverviewTitle">
+          <div class="section-heading">
+            <h2 id="traitsOverviewTitle">測定する5つの性格特性（OCEAN）</h2>
+            <p>すべての特性は高い・低いそれぞれに固有の強みと適した環境があります。</p>
+          </div>
+          <div id="introTraitsGrid" class="intro-traits-grid"></div>
+        </section>
+
+        <section class="info-strip">
+          <div class="info-item">
+            <h3>プライバシー保護</h3>
+            <p>回答データや診断履歴はお使いのブラウザ内（localStorage）にのみ保存され、外部サーバーへ送信されません。</p>
+          </div>
+          <div class="info-item">
+            <h3>直感的な回答がコツ</h3>
+            <p>「こうありたい自分」ではなく、普段の自然な自分の姿に最も近い選択肢を直感で選んでください。</p>
+          </div>
+          <div class="info-item">
+            <h3>何度でも比較可能</h3>
+            <p>過去の結果を保存して、時期や気分による変化をレーダーチャート上で重ねて比較できます。</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== 2. ASSESSMENT VIEW ==================== -->
+      <section id="assessmentView" class="view container" hidden aria-labelledby="questionText">
+        <div class="assessment-topbar">
+          <div class="assessment-meta">
+            <span id="assessmentModeBadge" class="pill pill-slate">本格診断</span>
+            <span class="question-counter" aria-live="polite">
+              質問 <strong id="currentQuestionNum">1</strong> / <span id="totalQuestionsNum">50</span>
+            </span>
+          </div>
+          <div class="assessment-controls">
+            <label class="toggle-label">
+              <input type="checkbox" id="autoAdvanceToggle" checked />
+              <span>選択後すぐ次へ</span>
+            </label>
+            <button type="button" id="exitAssessmentBtn" class="btn btn-ghost btn-sm">一時保存して戻る</button>
+          </div>
+        </div>
+
+        <div class="progress-wrapper" aria-label="診断の進捗">
+          <div class="progress-track">
+            <div id="progressBarFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="progress-sub">
+            <span id="progressPercentText">0% 完了</span>
+            <span id="milestoneNote" class="milestone-note">直感でテンポよくお答えください</span>
+          </div>
+        </div>
+
+        <div class="question-stage">
+          <article id="questionCard" class="question-card">
+            <div class="question-badge-row">
+              <span id="questionIdLabel" class="question-code">Q01</span>
+              <span id="answeredStatePill" class="answered-pill" hidden>回答済み</span>
+            </div>
+            <h2 id="questionText" class="question-text">設問を読み込み中...</h2>
+
+            <div id="likertGroup" class="likert-group" role="radiogroup" aria-labelledby="questionText"></div>
+
+            <div class="keyboard-hint no-print">
+              <span>ヒント: キーボードの <kbd>1</kbd>〜<kbd>5</kbd> で回答、<kbd>←</kbd> で前の質問に戻れます</span>
+            </div>
+
+            <div class="question-nav">
+              <button type="button" id="prevQuestionBtn" class="btn btn-ghost">
+                ← 前の質問
+              </button>
+              <div class="question-nav-right">
+                <button type="button" id="nextQuestionBtn" class="btn btn-secondary">
+                  次の質問 →
+                </button>
+                <button type="button" id="finishAssessmentBtn" class="btn btn-primary" hidden>
+                  診断結果を見る
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <div class="question-dots-panel">
+            <div class="question-dots-header">
+              <span>回答状況</span>
+              <button type="button" id="jumpUnansweredBtn" class="link-btn" hidden>最初の未回答へ</button>
+            </div>
+            <div id="questionDotsGrid" class="question-dots-grid" aria-label="質問一覧ジャンプ"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. RESULTS VIEW ==================== -->
+      <section id="resultsView" class="view container" hidden aria-labelledby="archetypeTitle">
+        <div class="results-hero">
+          <div class="results-hero-top">
+            <div class="results-badges">
+              <span id="resultModePill" class="pill pill-indigo">本格診断（50問）</span>
+              <span id="resultDatePill" class="pill pill-slate">2026/12/13</span>
+            </div>
+            <div class="results-actions no-print">
+              <button type="button" id="copyResultBtn" class="btn btn-secondary btn-sm">結果をコピー</button>
+              <button type="button" id="exportJsonBtn" class="btn btn-secondary btn-sm">JSON保存</button>
+              <button type="button" id="printResultBtn" class="btn btn-secondary btn-sm">印刷 / PDF</button>
+              <button type="button" id="retakeBtn" class="btn btn-primary btn-sm">もう一度診断</button>
+            </div>
+          </div>
+
+          <div class="archetype-block">
+            <span class="eyebrow">YOUR BIG FIVE PROFILE</span>
+            <h1 id="archetypeTitle" class="archetype-title">-</h1>
+            <p id="archetypeSubtitle" class="archetype-subtitle">-</p>
+            <p id="archetypeSummary" class="archetype-summary">-</p>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <!-- Radar Chart Card -->
+          <article class="card radar-card">
+            <div class="card-header">
+              <div>
+                <h2>5特性バランス（レーダーチャート）</h2>
+                <p class="card-subtitle">各軸 0〜100 スコアの視覚的プロフィール</p>
+              </div>
+              <div class="compare-control no-print">
+                <label for="compareSelect" class="sr-only">過去の結果と比較</label>
+                <select id="compareSelect" class="select-input">
+                  <option value="">過去の診断と比較しない</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="radar-container">
+              <div id="radarChartMount" class="radar-mount"></div>
+              <div class="radar-legend">
+                <span class="legend-item">
+                  <span class="legend-swatch legend-current"></span>
+                  <span>今回の結果</span>
+                </span>
+                <span id="compareLegendItem" class="legend-item" hidden>
+                  <span class="legend-swatch legend-compare"></span>
+                  <span id="compareLegendLabel">比較対象</span>
+                </span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Score Bars Card -->
+          <article class="card scores-card">
+            <div class="card-header">
+              <div>
+                <h2>特性別スコア一覧</h2>
+                <p class="card-subtitle">40〜64 が中庸域、65以上が高め、39以下が低めの目安です</p>
+              </div>
+            </div>
+            <div id="scoreBarsList" class="score-bars-list"></div>
+          </article>
+        </div>
+
+        <!-- Cross-trait Insights -->
+        <section class="insights-section" aria-labelledby="insightsHeading">
+          <div class="section-heading">
+            <h2 id="insightsHeading">あなたの傾向と活かし方</h2>
+            <p>5つの特性の組み合わせから見える日常・仕事・対人面のヒントです。</p>
+          </div>
+          <div id="insightsGrid" class="insights-grid"></div>
+        </section>
+
+        <!-- Detailed Trait Cards -->
+        <section class="traits-detail-section" aria-labelledby="traitDetailsHeading">
+          <div class="section-heading">
+            <h2 id="traitDetailsHeading">5特性の詳細解説</h2>
+            <p>各スコア帯の特徴・強み・日常でのヒント・相性の良い環境を確認できます。</p>
+          </div>
+          <div id="traitDetailCards" class="trait-detail-cards"></div>
+        </section>
+
+        <aside class="scientific-note">
+          <h3>診断結果の見方について</h3>
+          <p>
+            ビッグファイブの特性には「望ましい・望ましくない」という優劣はありません。例えば「神経症傾向」が高いことは繊細な危機察知力や共感の深さにつながり、低いことは冷静さやストレス耐性として機能します。
+            また性格傾向は環境や年齢、経験によって緩やかに変化します。自己理解やキャリア・人間関係の参考としてご活用ください。
+          </p>
+        </aside>
+      </section>
+    </main>
+
+    <!-- ==================== HISTORY MODAL ==================== -->
+    <div id="historyModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <div>
+            <h2 id="historyModalTitle">保存された診断履歴</h2>
+            <p class="card-subtitle">ブラウザ内に保存された過去の結果を確認・削除できます</p>
+          </div>
+          <button type="button" id="closeHistoryBtn" class="btn btn-ghost btn-sm" aria-label="閉じる">✕</button>
+        </div>
+        <div id="historyList" class="modal-body history-list"></div>
+        <div class="modal-footer">
+          <button type="button" id="clearHistoryBtn" class="btn btn-ghost btn-sm text-danger">履歴をすべて削除</button>
+          <button type="button" id="closeHistoryFooterBtn" class="btn btn-secondary btn-sm">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="js/questions.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
